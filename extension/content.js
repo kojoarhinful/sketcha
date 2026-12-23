@@ -14,13 +14,19 @@
 
   function syncHostBounds() {
     if (!host || !host.isConnected) return
+    host.style.setProperty('width', '0px', 'important')
     host.style.setProperty('height', '0px', 'important')
     const rect = host.getBoundingClientRect()
     const left = (parseFloat(host.style.left) || 0) - (rect.left + window.scrollX)
     const top = (parseFloat(host.style.top) || 0) - (rect.top + window.scrollY)
     host.style.setProperty('left', `${left}px`, 'important')
     host.style.setProperty('top', `${top}px`, 'important')
-    host.style.setProperty('width', `${document.documentElement.clientWidth}px`, 'important')
+    const width = Math.max(
+      document.documentElement.clientWidth,
+      document.documentElement.scrollWidth,
+      document.body?.scrollWidth ?? 0
+    )
+    host.style.setProperty('width', `${width}px`, 'important')
     const height = Math.max(
       window.innerHeight,
       document.documentElement.scrollHeight,

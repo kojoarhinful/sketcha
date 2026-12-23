@@ -21,12 +21,17 @@ function TransparentBackground() {
 function hasScrollableAncestor(target: EventTarget | null) {
   let element = target instanceof Element ? target : null
   while (element) {
-    const style = getComputedStyle(element)
-    const scrollsVertically =
-      /(auto|scroll)/.test(style.overflowY) && element.scrollHeight > element.clientHeight
-    const scrollsHorizontally =
-      /(auto|scroll)/.test(style.overflowX) && element.scrollWidth > element.clientWidth
-    if (scrollsVertically || scrollsHorizontally) return true
+    const overflowsVertically = element.scrollHeight > element.clientHeight
+    const overflowsHorizontally = element.scrollWidth > element.clientWidth
+    if (overflowsVertically || overflowsHorizontally) {
+      const style = getComputedStyle(element)
+      if (
+        (overflowsVertically && /(auto|scroll)/.test(style.overflowY)) ||
+        (overflowsHorizontally && /(auto|scroll)/.test(style.overflowX))
+      ) {
+        return true
+      }
+    }
     element = element.parentElement
   }
   return false
@@ -41,6 +46,7 @@ function getOverlayHost(element: HTMLElement | null) {
 export default function App({ onReady }: { onReady?: () => void }) {
   const editorRef = useRef<Editor | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
+  const readyCalledRef = useRef(false)
   const [interactive, setInteractive] = useState(false)
 
   useEffect(() => {
@@ -125,6 +131,8 @@ export default function App({ onReady }: { onReady?: () => void }) {
 
   function handleMount(editor: Editor) {
     editorRef.current = editor
+    if (readyCalledRef.current) return
+    readyCalledRef.current = true
     setTimeout(() => {
       onReady?.()
     }, 0)
@@ -139,9 +147,9 @@ export default function App({ onReady }: { onReady?: () => void }) {
           event.currentTarget.blur()
           setInteractive((value) => !value)
         }}
-        title={interactive ? 'Switch back to drawing' : 'Click through to the page'}
+        title={interactive ? 'Switch back to sketching' : 'Click through to the page'}
       >
-        {interactive ? 'Draw' : 'Interact'}
+        {interactive ? 'Sketch' : 'Interact'}
       </button>
       <Tldraw
         licenseKey={licenseKey}

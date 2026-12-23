@@ -7,9 +7,9 @@ import App from './App'
 export function mount(container: ShadowRoot, onReady?: () => void) {
   if (container.querySelector('#sketcha-root')) return
 
-  const style = document.createElement('style')
-  style.textContent = `${tldrawCss}\n${overlayCss}`
-  container.appendChild(style)
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync(`${tldrawCss}\n${overlayCss}`)
+  container.adoptedStyleSheets = [...container.adoptedStyleSheets, sheet]
 
   const root = document.createElement('div')
   root.id = 'sketcha-root'
