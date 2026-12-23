@@ -104,16 +104,19 @@ export default function App({ onReady }: { onReady?: () => void }) {
   useEffect(() => {
     const host = getOverlayHost(rootRef.current)
     if (!host || interactive) return
+    const overlayHost = host
+    const body = host.ownerDocument.body
 
     function stopKeyboardEvent(event: KeyboardEvent) {
+      if (!event.composedPath().includes(overlayHost)) return
       event.stopPropagation()
     }
 
-    host.addEventListener('keydown', stopKeyboardEvent)
-    host.addEventListener('keyup', stopKeyboardEvent)
+    body.addEventListener('keydown', stopKeyboardEvent)
+    body.addEventListener('keyup', stopKeyboardEvent)
     return () => {
-      host.removeEventListener('keydown', stopKeyboardEvent)
-      host.removeEventListener('keyup', stopKeyboardEvent)
+      body.removeEventListener('keydown', stopKeyboardEvent)
+      body.removeEventListener('keyup', stopKeyboardEvent)
     }
   }, [interactive])
 
