@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getAssetUrlsByImport } from '@tldraw/assets/imports.vite.js'
 import { Tldraw, type Editor } from 'tldraw'
 
@@ -32,9 +32,16 @@ function hasScrollableAncestor(target: EventTarget | null) {
   return false
 }
 
+function getOverlayHost(element: HTMLElement | null) {
+  const root = element?.getRootNode()
+  if (!(root instanceof ShadowRoot) || !(root.host instanceof HTMLElement)) return null
+  return root.host
+}
+
 export default function App({ onReady }: { onReady?: () => void }) {
   const editorRef = useRef<Editor | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
+  const [interactive, setInteractive] = useState(false)
 
   useEffect(() => {
     const root = rootRef.current
@@ -68,6 +75,54 @@ export default function App({ onReady }: { onReady?: () => void }) {
     }
   }, [])
 
+  useEffect(() => {
+    const host = getOverlayHost(rootRef.current)
+    if (!host) return
+
+    host.style.setProperty('pointer-events', interactive ? 'none' : 'auto', 'important')
+    if (interactive) host.setAttribute('data-sketcha-interactive', '')
+    else host.removeAttribute('data-sketcha-interactive')
+
+    const editor = editorRef.current
+    if (editor) {
+      if (interactive) editor.blur()
+      else editor.focus()
+    }
+
+    return () => {
+      host.style.setProperty('pointer-events', 'auto', 'important')
+      host.removeAttribute('data-sketcha-interactive')
+    }
+  }, [interactive])
+
+  useEffect(() => {
+    const host = getOverlayHost(rootRef.current)
+    if (!host || interactive) return
+
+    function stopKeyboardEvent(event: KeyboardEvent) {
+      event.stopPropagation()
+    }
+
+    host.addEventListener('keydown', stopKeyboardEvent)
+    host.addEventListener('keyup', stopKeyboardEvent)
+    return () => {
+      host.removeEventListener('keydown', stopKeyboardEvent)
+      host.removeEventListener('keyup', stopKeyboardEvent)
+    }
+  }, [interactive])
+
+  useEffect(() => {
+    const shadow = rootRef.current?.getRootNode()
+    if (!(shadow instanceof ShadowRoot)) return
+
+    function resetMode() {
+      setInteractive(false)
+    }
+
+    shadow.addEventListener('sketcha:reset-mode', resetMode)
+    return () => shadow.removeEventListener('sketcha:reset-mode', resetMode)
+  }, [])
+
   function handleMount(editor: Editor) {
     editorRef.current = editor
     setTimeout(() => {
@@ -77,6 +132,17 @@ export default function App({ onReady }: { onReady?: () => void }) {
 
   return (
     <div ref={rootRef} className="sketcha-overlay">
+      <button
+        type="button"
+        className="sketcha-mode-toggle"
+        onClick={(event) => {
+          event.currentTarget.blur()
+          setInteractive((value) => !value)
+        }}
+        title={interactive ? 'Switch back to drawing' : 'Click through to the page'}
+      >
+        {interactive ? 'Draw' : 'Interact'}
+      </button>
       <Tldraw
         licenseKey={licenseKey}
         assetUrls={assetUrls}

@@ -21,6 +21,16 @@ async function setActionState(tabId, active) {
     tabId,
     title: active ? 'Sketcha: stop drawing' : 'Sketcha: start drawing',
   })
+  await chrome.action.setBadgeText({ tabId, text: '' }).catch(() => {})
+}
+
+async function showActionError(tabId) {
+  await setActionState(tabId, false).catch(() => {})
+  await chrome.action.setTitle({ tabId, title: 'Sketcha cannot run on this page' }).catch(() => {})
+  await chrome.action
+    .setBadgeBackgroundColor({ tabId, color: '#d93025' })
+    .catch(() => {})
+  await chrome.action.setBadgeText({ tabId, text: '!' }).catch(() => {})
 }
 
 async function syncActionState(tabId) {
@@ -40,7 +50,7 @@ async function toggleForTab(tabId) {
     await setActionState(tabId, Boolean(state?.active))
   } catch (error) {
     console.warn('Sketcha: cannot toggle the overlay on this page.', error)
-    await setActionState(tabId, false).catch(() => {})
+    await showActionError(tabId)
   }
 }
 

@@ -8,9 +8,12 @@
   let ready = false
   let visible = false
   let resizeObserver = null
+  let domObserver = null
+  let bodyObserver = null
+  let observedBody = null
 
   function syncHostBounds() {
-    if (!host) return
+    if (!host || !host.isConnected) return
     host.style.setProperty('height', '0px', 'important')
     const rect = host.getBoundingClientRect()
     const left = (parseFloat(host.style.left) || 0) - (rect.left + window.scrollX)
@@ -26,13 +29,64 @@
     host.style.setProperty('height', `${height}px`, 'important')
   }
 
-  function observePageHeight() {
-    window.addEventListener('resize', syncHostBounds, { passive: true })
-    window.addEventListener('load', syncHostBounds)
+  function ensureHostAttached() {
+    if (!host) return false
+    const body = document.body
+    if (!body || body.contains(host)) return false
+    body.appendChild(host)
+    return true
+  }
+
+  function observePageSize() {
+    observedBody = document.body
     if (typeof ResizeObserver === 'undefined') return
+    resizeObserver?.disconnect()
     resizeObserver = new ResizeObserver(syncHostBounds)
     resizeObserver.observe(document.documentElement)
     if (document.body) resizeObserver.observe(document.body)
+  }
+
+  function observeBodyChildren() {
+    if (!bodyObserver) return
+    bodyObserver.disconnect()
+    if (document.body) bodyObserver.observe(document.body, { childList: true })
+  }
+
+  function handleDomChange() {
+    const reattached = ensureHostAttached()
+    const bodyChanged = Boolean(document.body) && observedBody !== document.body
+    if (bodyChanged) {
+      observePageSize()
+      observeBodyChildren()
+    }
+    if (reattached || bodyChanged) syncHostBounds()
+  }
+
+  function handlePageHide() {
+    resizeObserver?.disconnect()
+    domObserver?.disconnect()
+    bodyObserver?.disconnect()
+  }
+
+  function handlePageShow(event) {
+    if (!event.persisted) return
+    ensureHostAttached()
+    observePageSize()
+    domObserver?.observe(document.documentElement, { childList: true })
+    observeBodyChildren()
+    syncHostBounds()
+  }
+
+  function observePageHeight() {
+    window.addEventListener('resize', syncHostBounds, { passive: true })
+    window.addEventListener('load', syncHostBounds)
+    window.addEventListener('pagehide', handlePageHide)
+    window.addEventListener('pageshow', handlePageShow)
+    observePageSize()
+    domObserver = new MutationObserver(handleDomChange)
+    domObserver.observe(document.documentElement, { childList: true })
+    bodyObserver = new MutationObserver(handleDomChange)
+    observeBodyChildren()
   }
 
   function createOverlay() {
@@ -81,7 +135,9 @@
 
   function revealOverlay() {
     if (!host) return
+    ensureHostAttached()
     host.style.setProperty('display', 'block', 'important')
+    shadowRoot?.dispatchEvent(new CustomEvent('sketcha:reset-mode'))
     syncHostBounds()
     shadowRoot?.querySelector('.tl-container')?.focus({ preventScroll: true })
   }
@@ -92,6 +148,7 @@
       createOverlay()
       return
     }
+    ensureHostAttached()
     if (ready) revealOverlay()
   }
 
@@ -118,9 +175,5 @@
         sendResponse({ active: toggleOverlay() })
         break
     }
-  })
-
-  window.addEventListener('pagehide', () => {
-    resizeObserver?.disconnect()
   })
 })()

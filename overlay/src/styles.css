@@ -29,3 +29,50 @@
 .tlui-helper-buttons {
   display: none !important;
 }
+
+:host([data-sketcha-interactive]) #sketcha-root,
+:host([data-sketcha-interactive]) .sketcha-overlay,
+:host([data-sketcha-interactive]) .tl-container,
+:host([data-sketcha-interactive]) .tl-container * {
+  pointer-events: none !important;
+}
+
+:host([data-sketcha-interactive]) .tlui-layout {
+  opacity: 0.45;
+}
+
+.sketcha-mode-toggle {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 2147483647;
+  pointer-events: auto;
+  appearance: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1d1d1d;
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: normal;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.sketcha-mode-toggle:hover {
+  background: #f2f2f2;
+}
+
+.sketcha-mode-toggle:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
