@@ -30,6 +30,12 @@ The toolbar icon is blue when the overlay is off and turns orange while it is
 active on the current tab. Change the shortcut at
 `chrome://extensions/shortcuts`.
 
+## Interact mode
+
+Click **Interact** to use the page while your drawings stay visible. To open a
+link without losing your drawing, open it in a new tab: middle-click it,
+`Ctrl+Click` (`Cmd+Click` on macOS), or drag it to the tab bar.
+
 ## Builds and the tldraw license
 
 > [!IMPORTANT]
